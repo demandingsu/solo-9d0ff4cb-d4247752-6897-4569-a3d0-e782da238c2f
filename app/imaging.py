@@ -66,6 +66,31 @@ def render_png(bitmap: bytes, width: int, height: int, scale: int = 1) -> bytes:
     return buf.getvalue()
 
 
+def render_region_png(bitmap: bytes, full_width: int,
+                      x0: int, y0: int, x1: int, y1: int,
+                      scale: int = 1) -> bytes:
+    """按原稿坐标裁出一个片区并渲染为与片区同尺寸的黑白 PNG。
+
+    分片成品图使用：输出宽 x1-x0、高 y1-y0，直接按全局行优先位图取格，
+    不包含已被去掉的切缝行列。
+    """
+    rw, rh = x1 - x0, y1 - y0
+    pixels = bytearray(b"\xff") * (rw * rh)
+    for yy in range(rh):
+        base = (y0 + yy) * full_width + x0
+        out_base = yy * rw
+        for xx in range(rw):
+            idx = base + xx
+            if bitmap[idx >> 3] & (0x80 >> (idx & 7)):
+                pixels[out_base + xx] = 0
+    img = Image.frombytes("L", (rw, rh), bytes(pixels))
+    if scale > 1:
+        img = img.resize((rw * scale, rh * scale), Image.NEAREST)
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
+
+
 def printable_count(bitmap: bytes) -> int:
     """可印格数量，供接口展示与测试断言。"""
     return sum(bin(b).count("1") for b in bitmap)

@@ -61,6 +61,21 @@ CREATE TABLE IF NOT EXISTS signatures (
     signed_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
     PRIMARY KEY (manuscript_id, color)
 );
+
+CREATE TABLE IF NOT EXISTS split_jobs (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    manuscript_id INTEGER NOT NULL REFERENCES manuscripts(id),
+    feasible      INTEGER NOT NULL DEFAULT 1, -- 1=有可行方案并已快照；0=仅留无解原因
+    max_width     INTEGER NOT NULL,
+    max_height    INTEGER NOT NULL,
+    req_json      TEXT NOT NULL,              -- 原始请求参数（归一化后）
+    result_json   TEXT NOT NULL,              -- 分片方案 / 无解原因
+    red_version   INTEGER NOT NULL,
+    black_version INTEGER NOT NULL,
+    red_bitmap    BLOB,                       -- 下单时刻红版位图快照
+    black_bitmap  BLOB,                       -- 下单时刻黑版位图快照
+    created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
 """
 
 
